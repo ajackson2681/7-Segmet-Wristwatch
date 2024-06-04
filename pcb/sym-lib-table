@@ -1,0 +1,4 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "BH-CR2-PC")(type "KiCad")(uri "${KIPRJMOD}/symbols/BH-CR2-PC.kicad_sym")(options "")(descr ""))
+)
