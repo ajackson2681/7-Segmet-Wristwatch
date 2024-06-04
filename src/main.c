@@ -32,15 +32,10 @@ ISR(WDT_vect) {
     if (read_input_pin(TILT) == HIGH) {
         display_count = 0;
     }
+
+    // need to re-enable watchdog timer or it won't go off again
     WDTCSR |= _BV(WDIE);
 }
-
-// ISR(PCINT2_vect) {
-//     if (read_input_pin(ADV) == LOW || read_input_pin(SET) == LOW) {
-//         g_sleeping = false;
-//         deep_sleep_count = 0;
-//     }
-// }
 
 void enter_sleep() {
     set_sleep_mode(SLEEP_MODE_PWR_DOWN);
@@ -205,9 +200,6 @@ void setup() {
     // turn digits off
     set_output_pin_value(DIGITS, LOW);
 
-    // enable_pcir(ADV);
-    // enable_pcir(SET);
-
 }
 
 void read_inputs() {
@@ -236,16 +228,14 @@ int main() {
     setup();
 
     while(1) {
+        // always read inputs
         read_inputs();
-        
-        // if (g_watch_mode == SLEEPING) {
-        //     enter_sleep();
-        //     continue;
-        // }        
         
         if (g_watch_mode == TIMEKEEPING) {
             read_time();
 
+            // because we are using pullup resistors, low means the switch
+            // is closed
             if (read_input_pin(TILT) == LOW) {
                 if (tilted_count++ > 50) {
                     display_digits();
@@ -275,6 +265,8 @@ int main() {
             display_digits();
         }
         else {
+            // if the watch went to sleep because it was being looked at for too
+            // long, switch back to timekeeping if the watch is tilted away
             if (read_input_pin(TILT) == HIGH) {
                 if (wake_from_deep_sleep_count++ > 50) {
                     g_watch_mode = TIMEKEEPING;
@@ -283,38 +275,5 @@ int main() {
                 }
             }
         }
-
-        // if (g_watch_mode == TIMEKEEPING) {
-        //     read_time();
-        // }
-
-        // if (g_watch_mode != TIMEKEEPING || read_input_pin(TILT) == LOW) {
-        //     if (tilted_count++ > 50) {
-        //         display_digits();
-
-        //         if (deep_sleep_count++ == 1500) {
-        //             g_watch_mode = SLEEPING;
-        //             tilted_count = 0;
-        //             display_count = 0;
-        //             set_output_pin_value(DIGITS, HIGH);
-        //             enter_sleep();  
-        //         }
-        //     }
-        // }
-        // else {
-        //     if (g_watch_mode == SLEEPING && read_input_pin(TILT) == HIGH) {
-        //         deep_sleep_count = 0;
-        //         g_watch_mode = TIMEKEEPING;
-        //     }
-
-        //     // go to sleep if the watch isn't being looked at
-        //     if (sleep_count++ > 50) {
-        //         g_sleeping = true;
-        //         tilted_count = 0;
-        //         display_count = 0;
-        //         set_output_pin_value(DIGITS, HIGH);   
-        //         enter_sleep(); 
-        //     }
-        // }
     }
 }
